@@ -46,10 +46,13 @@ class UpdateStoreViewCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $storeView = $this->findStoreView(
-            (string)$input->getArgument('id'),
-            (string)$input->getArgument('website_id')
-        );
+        $websiteId = (string)$input->getArgument('website_id');
+        if (!ctype_digit($websiteId) || (int)$websiteId <= 0) {
+            $output->writeln('<error>The website ID must be a positive integer</error>');
+            return Command::FAILURE;
+        }
+
+        $storeView = $this->findStoreView((string)$input->getArgument('id'), (int)$websiteId);
 
         if (null === $storeView) {
             $output->writeln('<error>No StoreView found</error>');
@@ -81,14 +84,20 @@ class UpdateStoreViewCommand extends Command
             $this->cacheTypeList->cleanType(ConfigCacheType::TYPE_IDENTIFIER);
         }
 
+        $output->writeln(sprintf(
+            'Updated store view "%s" with ID %d',
+            OutputFormatter::escape((string)$storeView->getCode()),
+            (int)$storeView->getId()
+        ));
+
         return Command::SUCCESS;
     }
 
-    private function findStoreView(string $identifier, string $websiteId): ?Store
+    private function findStoreView(string $identifier, int $websiteId): ?Store
     {
         $isNumeric = ctype_digit($identifier);
         foreach ($this->storeManager->getStores() as $currentStore) {
-            if (!$currentStore instanceof Store || (string)$currentStore->getWebsiteId() !== $websiteId) {
+            if (!$currentStore instanceof Store || (int)$currentStore->getWebsiteId() !== $websiteId) {
                 continue;
             }
 
