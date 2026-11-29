@@ -8,7 +8,7 @@ use Magento\Framework\Filter\FilterManager;
 class StoreViewNameFilter
 {
     private const MAX_LENGTH = 255;
-    private const TRIM_CHARACTERS = " \f\n\r\t\v\x00";
+    private const TRIM_PATTERN = '/^[\s\p{Z}\p{C}]+|[\s\p{Z}\p{C}]+$/u';
 
     public function __construct(
         private FilterManager $filterManager
@@ -20,8 +20,7 @@ class StoreViewNameFilter
      */
     public function filter(string $name): string
     {
-        $name = $this->filterManager->removeTags(trim($name, self::TRIM_CHARACTERS));
-        $name = trim($name, self::TRIM_CHARACTERS);
+        $name = $this->trim((string)$this->filterManager->removeTags($this->trim($name)));
         if ($name === '') {
             throw new LocalizedException(__('The store view name may not be empty'));
         }
@@ -33,5 +32,18 @@ class StoreViewNameFilter
         }
 
         return $name;
+    }
+
+    /**
+     * @throws LocalizedException
+     */
+    private function trim(string $name): string
+    {
+        $trimmed = preg_replace(self::TRIM_PATTERN, '', $name);
+        if ($trimmed === null) {
+            throw new LocalizedException(__('The store view name must be valid UTF-8'));
+        }
+
+        return $trimmed;
     }
 }
