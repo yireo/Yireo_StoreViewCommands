@@ -2,7 +2,11 @@
 
 namespace Yireo\StoreViewCommands\Console\Command;
 
+use Magento\Framework\App\Area;
+use Magento\Framework\App\State;
+use Magento\Framework\Config\ScopeInterface;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Store\Model\Store;
 use Magento\Store\Api\Data\GroupInterface;
 use Magento\Store\Api\Data\WebsiteInterface;
 use Magento\Store\Api\GroupRepositoryInterface;
@@ -25,6 +29,8 @@ class CreateStoreViewCommand extends Command
         private WebsiteRepositoryInterface $websiteRepository,
         private GroupRepositoryInterface $groupRepository,
         private StoreViewNameFilter $storeViewNameFilter,
+        private State $appState,
+        private ScopeInterface $configScope,
         ?string $name = null
     ) {
         parent::__construct($name);
@@ -61,7 +67,7 @@ class CreateStoreViewCommand extends Command
             $storeModel->setIsActive($input->getOption('inactive') ? 0 : 1);
             $storeModel->setSortOrder(0);
 
-            $this->storeResourceModel->save($storeModel);
+            $this->save($storeModel);
         } catch (LocalizedException $exception) {
             $output->writeln('<error>' . OutputFormatter::escape($exception->getMessage()) . '</error>');
             return Command::FAILURE;
@@ -74,6 +80,24 @@ class CreateStoreViewCommand extends Command
         ));
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Save within the adminhtml area, so that plugins like the URL rewrite generators for new store views run
+     *
+     * @throws LocalizedException
+     */
+    private function save(Store $storeModel): void
+    {
+        $currentScope = $this->configScope->getCurrentScope();
+        try {
+            $this->appState->emulateAreaCode(Area::AREA_ADMINHTML, function () use ($storeModel) {
+                $this->configScope->setCurrentScope(Area::AREA_ADMINHTML);
+                $this->storeResourceModel->save($storeModel);
+            });
+        } finally {
+            $this->configScope->setCurrentScope($currentScope);
+        }
     }
 
     /**
