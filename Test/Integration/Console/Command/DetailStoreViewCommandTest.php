@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
+use Yireo\StoreViewCommands\Console\Command\CreateStoreViewCommand;
 use Yireo\StoreViewCommands\Console\Command\DetailStoreViewCommand;
 
 /**
@@ -54,11 +55,70 @@ class DetailStoreViewCommandTest extends TestCase
         $this->assertStringContainsString('Store View Name: <error>Injected</error>', $commandTester->getDisplay());
     }
 
-    public function testFailsForUnknownStoreView(): void
+    public function testShowsDetailsOfStoreViewById(): void
     {
-        $commandTester = $this->execute('yireo_svd_unknown');
+        $commandTester = $this->execute('1');
+
+        $this->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
+        $this->assertStringContainsString('Store View Code: default', $commandTester->getDisplay());
+    }
+
+    public function testShowsInactiveStoreView(): void
+    {
+        $this->storeCodes[] = 'yireo_svd_inactive';
+        $command = Bootstrap::getObjectManager()->create(CreateStoreViewCommand::class);
+        $createTester = new CommandTester($command);
+        $createTester->execute([
+            'code' => 'yireo_svd_inactive',
+            'name' => 'Inactive',
+            'website_id' => '1',
+            '--inactive' => true,
+        ]);
+        $this->assertSame(Command::SUCCESS, $createTester->getStatusCode(), $createTester->getDisplay());
+
+        $commandTester = $this->execute('yireo_svd_inactive');
+
+        $this->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
+        $this->assertStringContainsString('Store View Name: Inactive', $commandTester->getDisplay());
+        $this->assertStringContainsString('Active: no', $commandTester->getDisplay());
+    }
+
+    /**
+     * @dataProvider adminIdentifierProvider
+     */
+    public function testRejectsAdminStoreView(string $identifier): void
+    {
+        $commandTester = $this->execute($identifier);
 
         $this->assertSame(Command::FAILURE, $commandTester->getStatusCode());
+        $this->assertStringContainsString('The admin store view can not be shown', $commandTester->getDisplay());
+    }
+
+    public static function adminIdentifierProvider(): array
+    {
+        return [['admin'], ['0']];
+    }
+
+    /**
+     * @dataProvider unknownIdentifierProvider
+     */
+    public function testFailsForUnknownStoreView(string $identifier, string $message): void
+    {
+        $commandTester = $this->execute($identifier);
+
+        $this->assertSame(Command::FAILURE, $commandTester->getStatusCode());
+        $this->assertStringContainsString($message, $commandTester->getDisplay());
+        $this->assertStringNotContainsString('Store View ID', $commandTester->getDisplay());
+    }
+
+    public static function unknownIdentifierProvider(): array
+    {
+        return [
+            'unknown code' => ['yireo_svd_unknown', 'store'],
+            'unknown id' => ['99999', 'store'],
+            'empty' => ['', 'Invalid store view ID or code'],
+            'invalid characters' => ['1 OR 1=1', 'Invalid store view ID or code'],
+        ];
     }
 
     private function execute(string $code, array $options = []): CommandTester

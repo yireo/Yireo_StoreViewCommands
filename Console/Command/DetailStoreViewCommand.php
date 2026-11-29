@@ -4,7 +4,9 @@ namespace Yireo\StoreViewCommands\Console\Command;
 
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Store\Api\GroupRepositoryInterface;
+use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Api\WebsiteRepositoryInterface;
+use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -27,13 +29,13 @@ class DetailStoreViewCommand extends Command
     {
         $this->setName('store:view:detail');
         $this->setDescription('Show details of an existing store view');
-        $this->addArgument('code', InputArgument::REQUIRED, 'Store View code');
+        $this->addArgument('code', InputArgument::REQUIRED, 'Store View ID or code');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         try {
-            $store = $this->storeManager->getStore((string)$input->getArgument('code'));
+            $store = $this->getStore((string)$input->getArgument('code'));
             $website = $this->websiteRepository->getById((int)$store->getWebsiteId());
             $group = $this->groupRepository->get((int)$store->getStoreGroupId());
         } catch (LocalizedException $exception) {
@@ -55,5 +57,25 @@ class DetailStoreViewCommand extends Command
         }
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * @throws LocalizedException
+     */
+    private function getStore(string $identifier): StoreInterface
+    {
+        if (ctype_digit($identifier)) {
+            $store = $this->storeManager->getStore((int)$identifier);
+        } elseif (preg_match('/^[a-z][a-z0-9_]*$/i', $identifier)) {
+            $store = $this->storeManager->getStore($identifier);
+        } else {
+            throw new LocalizedException(__('Invalid store view ID or code'));
+        }
+
+        if ((int)$store->getId() === Store::DEFAULT_STORE_ID) {
+            throw new LocalizedException(__('The admin store view can not be shown'));
+        }
+
+        return $store;
     }
 }
