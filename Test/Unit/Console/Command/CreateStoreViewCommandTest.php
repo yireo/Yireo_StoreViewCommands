@@ -31,7 +31,7 @@ final class CreateStoreViewCommandTest extends TestCase
     private GroupRepositoryInterface&MockObject $groupRepository;
     private State&MockObject $appState;
     private ScopeInterface&MockObject $configScope;
-    private ?string $currentScope = 'global';
+    private string $currentScope = 'global';
     private ?string $emulatedArea = null;
 
     protected function setUp(): void
