@@ -26,19 +26,21 @@ Create a new StoreView:
 bin/magento store:view:create <code> <name> <website_id> [--group-id=<id>] [--inactive]
 ```
 
-Without `--group-id`, the store view is added to the default store group of the website.
+Without `--group-id`, the store view is added to the default store group of the website. The store view is saved within the `adminhtml` area, so that Magento generates the URL rewrites of products and categories (and CMS pages) for it, just like when creating a store view in the Admin Panel.
 
 Update an existing StoreView (by ID or code):
 ```bash
 bin/magento store:view:update <id_or_code> <new_code> <new_name> <website_id> [--force]
 ```
 
-Changing the code of the default store view of a store group requires `--force`.
+Changing the code of the default store view of a store group requires `--force`. The website ID must be a positive integer.
 
-Show the details of a StoreView:
+Show the details of a StoreView (by ID or code):
 ```bash
-bin/magento store:view:detail <code>
+bin/magento store:view:detail <id_or_code>
 ```
+
+The admin store view (`admin` or `0`) can not be shown.
 
 ## Current status
 
