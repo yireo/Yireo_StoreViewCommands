@@ -169,12 +169,14 @@ export function defineStoreViewTests(theme: Theme) {
 
     test('hides an inactive store view', async function ({page}) {
         const code = uniqueCode('svc_off');
-        storeCodes.push(code);
+        const activeCode = uniqueCode('svc_on');
+        storeCodes.push(code, activeCode);
+        createStoreView(activeCode, 'Active View');
         createStoreView(code, 'Inactive View', ['inactive']);
         expect(detailStoreView(code).active).toBe(false);
 
         await gotoStoreView(page);
-        await expect(currentStoreView(page, theme)).toBeAttached();
+        await expect(storeViewOption(page, theme, activeCode)).toHaveCount(1);
         await expect(storeViewOption(page, theme, code)).toHaveCount(0);
         await expect(page.locator('body')).not.toContainText('Inactive View');
 
